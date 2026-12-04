@@ -1,0 +1,2 @@
+13098edd34bd49045bfc1dcac32af5bbab0beadc7aacd7cdc81cfdda91d021d4  ubuntu-minix.tar.gz
+5ea44de68a8762f185934dcea2ebaf89eece42afb4e3e44a58aeaedd16c71e1d  bzImage-minix
