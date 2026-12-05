@@ -1,3 +1,14 @@
+#!/bin/bash
+
+######################################################
+#
+# Skrypt przygotowany do pracy prekompilowanym jądrem WSL
+# z obrazem minixa oraz emulatorem qemu na laboratorium SOI
+# 
+# Copyright 2026, Adam Cofała <otwockadam@gmail.com>
+#
+######################################################
+
 <#
 .SYNOPSIS
     SOI Toolkit - deinstalator. Przywraca stan sprzed uruchomienia install.ps1.
@@ -81,7 +92,7 @@ $script:WslExe    = $null
 $script:HadErrors = $false
 
 # ----------------------------------------------------------------------------
-# Scenariusze przesledzone recznie w kodzie (pelny opis: TEST-REPORT.txt)
+# Scenariusze przesledzone recznie w kodzie
 # ----------------------------------------------------------------------------
 #  N  Jesli dystrybucja nie jest zarejestrowana (albo nie ma wsl.exe), to [WARN]
 #     i skrypt idzie dalej; kod koncowy 0.

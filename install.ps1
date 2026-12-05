@@ -1,3 +1,14 @@
+#!/bin/bash
+
+######################################################
+#
+# Skrypt przygotowany do pracy prekompilowanym jądrem WSL
+# z obrazem minixa oraz emulatorem qemu na laboratorium SOI
+# 
+# Copyright 2026, Adam Cofała <otwockadam@gmail.com>
+#
+######################################################
+
 <#
 .SYNOPSIS
     SOI Toolkit - instalator srodowiska Minix dla WSL2 (Windows 10/11).
@@ -34,14 +45,6 @@
       3 - import dystrybucji nie powiodl sie albo po restarcie WSL nie
           potwierdzono obslugi systemu plikow Minix (tryb pelny)
       4 - uzytkownik przerwal instalacje
-
-    ZALOZENIE: plik jest celowo zapisany w czystym ASCII (komunikaty bez polskich
-    znakow). Windows PowerShell 5.1 czyta pliki .ps1 bez znacznika BOM w stronie
-    kodowej ANSI, wiec polskie litery w UTF-8 zamienilyby sie w krzaczki.
-
-    ZALOZENIE: kolejnosc krokow 4 i 5 fazy 0 jest zamieniona wzgledem specyfikacji
-    (najpierw skladniki Windows, potem domyslna wersja WSL), bo polecenie
-    'wsl --set-default-version 2' nie dziala bez wlaczonego VirtualMachinePlatform.
 #>
 
 [CmdletBinding()]
@@ -60,11 +63,11 @@ $ErrorActionPreference = 'Stop'
 # ----------------------------------------------------------------------------
 # Stale (te same nazwy i wartosci sa uzywane w uninstall.ps1)
 # ----------------------------------------------------------------------------
-$Version      = '1.0.0'
+$Version      = '1.0.1'
 $KernelName   = 'bzImage-minix'
 $PrebuildName = 'ubuntu-minix.tar.gz'
-$KernelUrl    = 'https://github.com/AdamCofala/SOI-toolkit/releases/download/v1.0.0/bzImage-minix'
-$PrebuildUrl  = 'https://github.com/AdamCofala/SOI-toolkit/releases/download/v1.0.0/ubuntu-minix.tar.gz'
+$KernelUrl    = 'https://github.com/AdamCofala/SOI-toolkit/releases/download/v1.0.1/bzImage-minix'
+$PrebuildUrl  = 'https://github.com/AdamCofala/SOI-toolkit/releases/download/v1.0.1/ubuntu-minix.tar.gz'
 $SumsUrl      = 'https://raw.githubusercontent.com/AdamCofala/SOI-toolkit/main/SHA256SUMS.txt'
 $CurlHomeUrl  = 'https://curl.se/windows/'
 
@@ -103,7 +106,7 @@ $script:KernelSkipped  = $false   # $true = uzytkownik zostawil swoje jadro w .w
 $script:LastNativeCode = -1       # kod wyjscia ostatniego Invoke-NativeLive
 
 # ----------------------------------------------------------------------------
-# Scenariusze przesledzone recznie w kodzie (pelny opis: TEST-REPORT.txt)
+# Scenariusze przesledzone recznie w kodzie
 # ----------------------------------------------------------------------------
 #  A  Jesli nie ma wsl.exe, to [WARN] + pytanie o wlaczenie skladnikow przez dism
 #     (odmowa -> kod 1; zgoda -> dism, komunikat o restarcie, kod 1). Jesli wsl.exe
