@@ -94,7 +94,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Mode kernel-only
 Dla osób, które wolą zrobić wszystko samodzielnie. Polecenia wpisuj w PowerShell.
 
 1. Pobierz dwa pliki ze strony
-   [Releases v1.0.0](https://github.com/AdamCofala/SOI-toolkit/releases/tag/v1.0.1):
+   [Releases v1.0.1](https://github.com/AdamCofala/SOI-toolkit/releases/tag/v1.0.1):
    `bzImage-minix` (jądro) i `ubuntu-minix.tar.gz` (obraz Ubuntu, ok. 2 GB).
    Poniżej zakładamy, że trafiły do katalogu `Pobrane` (`Downloads`).
 
