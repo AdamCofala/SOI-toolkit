@@ -1,11 +1,26 @@
 # SOI Toolkit - Minix w WSL2
 
+
 Gotowe środowisko do laboratoriów z Systemów Operacyjnych: Minix uruchamiany
 pod Windows 10/11 przez WSL2. Instalator jednym poleceniem ustawia jądro WSL2
 z obsługą systemu plików Minix i importuje Ubuntu 26.04 z zainstalowanym Minix Toolkit
 (projekt peku33), emulatorem QEMU, obrazem Minixa 2.0.3 i kontem `student`.
 
 Nie musisz znać WSL - wystarczy przejść kroki poniżej.
+
+## Spis treści
+
+- [Wymagania](#wymagania)
+- [Instalacja](#instalacja)
+  - [Ścieżka szybka (zalecana)](#ścieżka-szybka-zalecana)
+  - [Ścieżka ręczna](#ścieżka-ręczna)
+- [Uruchomienie](#uruchomienie)
+- [Aktualizacja](#aktualizacja)
+- [Deinstalacja](#deinstalacja)
+- [Troubleshooting](#troubleshooting)
+- [Weryfikacja integralności](#weryfikacja-integralności)
+- [Struktura repozytorium](#struktura-repozytorium)
+- [Licencja i podziękowania](#licencja-i-podziękowania)
 
 **Krótki słowniczek**
 - WSL2 - wbudowany w Windows mechanizm uruchamiania Linuksa w lekkiej maszynie wirtualnej.
@@ -22,8 +37,7 @@ Nie musisz znać WSL - wystarczy przejść kroki poniżej.
 - Włączona wirtualizacja w BIOS/UEFI (Intel VT-x albo AMD-V / SVM).
 - WSL2 - jeśli go nie masz, instalator zaproponuje instalację (wymaga restartu).
 - Co najmniej 4 GB wolnego miejsca na dysku `C:`; dla pełnego środowiska zalecane 6 GB
-  (ok. 2 GB pobierany obraz + ok. 3 GB dysk dystrybucji).
-- Połączenie z Internetem (do pobrania ok. 2 GB).
+- Połączenie z Internetem (do pobrania ok. 1 GB).
 - Uprawnienia administratora (tylko dla instalatora).
 
 Instalator sam sprawdza każdy z tych punktów i mówi, czego brakuje.
@@ -186,8 +200,7 @@ w Eksploratorze Windows pod adresem `\\wsl$\SOI-toolkit`.
 
 ---
 
-## UWAGA: jądro jest globalne
-
+**UWAGA: jądro jest globalne**
 ```
 ========================================================================
  Wpis kernel= w pliku .wslconfig dotyczy WSZYSTKICH dystrybucji WSL2
