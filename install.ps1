@@ -1,14 +1,3 @@
-#!/bin/bash
-
-######################################################
-#
-# Skrypt przygotowany do pracy prekompilowanym jądrem WSL
-# z obrazem minixa oraz emulatorem qemu na laboratorium SOI
-# 
-# Copyright 2026, Adam Cofała <otwockadam@gmail.com>
-#
-######################################################
-
 <#
 .SYNOPSIS
     SOI Toolkit - instalator srodowiska Minix dla WSL2 (Windows 10/11).
@@ -45,6 +34,15 @@
       3 - import dystrybucji nie powiodl sie albo po restarcie WSL nie
           potwierdzono obslugi systemu plikow Minix (tryb pelny)
       4 - uzytkownik przerwal instalacje
+
+    ZALOZENIE: plik jest celowo zapisany w czystym ASCII (komunikaty bez polskich
+    znakow). Windows PowerShell 5.1 czyta pliki .ps1 bez znacznika BOM w stronie
+    kodowej ANSI, wiec polskie litery w UTF-8 zamienilyby sie w krzaczki.
+
+    ZALOZENIE: curl.exe jest wbudowany w Windows 10 1803+ i Windows 11 (System32),
+    a instalator wymaga Windows 10 2004 (build 19041)+ lub Windows 11 - wiec curl
+    jest zawsze dostepny na wspieranych systemach. Brak curla = uszkodzony system,
+    kod 1 z linkiem do recznej instalacji.
 #>
 
 [CmdletBinding()]
@@ -90,8 +88,8 @@ $WslConfig  = Join-Path $UserHome '.wslconfig'
 $TarPath    = Join-Path $TempDir $PrebuildName
 
 $MinBuild   = 19041   # Windows 10 2004
-$MinFreeGB  = 4       # twarde minimum (krok 9 fazy 0)
-$RecFreeGB  = 6       # zalecane dla trybu 'full': archiwum ~2 GB + rozpakowany dysk
+$MinFreeGB  = 4       # twarde minimum (krok 8 fazy 0)
+$RecFreeGB  = 6       # zalecane dla trybu 'full': archiwum ~700 MB + rozpakowany dysk
 $LineWidth  = 72
 
 # Stan wspoldzielony miedzy funkcjami
@@ -116,9 +114,8 @@ $script:LastNativeCode = -1       # kod wyjscia ostatniego Invoke-NativeLive
 #     (odmowa lub blad polecenia -> kod 1; sukces -> [OK] i dalej).
 #  C  Jesli VirtualMachinePlatform jest wylaczony, to pytanie o dism
 #     (zgoda -> dism, komunikat o restarcie, kod 1; odmowa -> kod 1).
-#  D  Jesli brak curl.exe, a jest winget, to pytanie -> winget install ->
-#     odswiezenie PATH -> ponowne szukanie -> [OK] i dalej.
-#  E  Jesli brak curl.exe, winget i choco, to [ERROR] + link do curl.se, kod 1.
+#  D  Jesli brak curl.exe (na Windows 10 1803+ i Windows 11 niemozliwe - curl
+#     jest w C:\Windows\System32), to [ERROR] + link do curl.se, kod 1.
 #  F  Jesli .wslconfig nie istnieje, to powstaje z [wsl2] + kernel=, bez kopii.
 #  G  Jesli .wslconfig nie ma sekcji [wsl2], to kopia i sekcja dopisana na koncu.
 #  H  Jesli jest [wsl2] bez kernel=, to kopia i kernel= dopisany pod naglowkiem
@@ -318,17 +315,13 @@ function Find-WslExe {
     return $null
 }
 
-# Szuka curl.exe: w PATH, w System32 oraz w typowych katalogach winget/choco.
+# Szuka curl.exe: w PATH oraz w System32 (wbudowany w Windows 10 1803+ i Win11).
 # Zwraca: pelna sciezke albo $null.
 function Find-CurlExe {
     $cmd = Get-Command 'curl.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cmd) { return $cmd.Path }
-    $candidates = @((Join-Path $env:SystemRoot 'System32\curl.exe'))
-    if ($env:LOCALAPPDATA) { $candidates += (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\curl.exe') }
-    if ($env:ProgramData)  { $candidates += (Join-Path $env:ProgramData 'chocolatey\bin\curl.exe') }
-    foreach ($candidate in $candidates) {
-        if (Test-Path -LiteralPath $candidate) { return $candidate }
-    }
+    $candidate = Join-Path $env:SystemRoot 'System32\curl.exe'
+    if (Test-Path -LiteralPath $candidate) { return $candidate }
     return $null
 }
 
@@ -710,50 +703,18 @@ function Test-Virtualization {
     }
 }
 
-# Odswieza zmienna PATH biezacego procesu z rejestru (po instalacji programu).
-# Zwraca: nic.
-function Update-ProcessPath {
-    $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
-    $user = [Environment]::GetEnvironmentVariable('Path', 'User')
-    $env:Path = (@($machine, $user) | Where-Object { $_ }) -join ';'
-}
-
-# Krok 7: curl.exe. Brak -> pytanie o instalacje przez winget, potem choco;
-# po instalacji odswieza PATH i szuka ponownie. Nadal brak -> link, kod 1.
-# Ustawia $script:CurlExe. Zwraca: nic.
+# Krok 7: curl.exe. Jest wbudowany w Windows 10 1803+ i Windows 11 (System32),
+# a instalator wymaga builda 19041+ - wiec brak curla oznacza uszkodzony system.
+# Brak -> [ERROR] + link, kod 1. Ustawia $script:CurlExe. Zwraca: nic.
 function Test-Curl {
     Write-Step 'Sprawdzanie curl.exe'
     $script:CurlExe = Find-CurlExe
     if (-not $script:CurlExe) {
-        Write-Warn 'curl.exe nie znaleziony'
-        $winget = Get-Command 'winget.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-        $choco = Get-Command 'choco.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ((-not $winget) -and (-not $choco)) {
-            Write-Err 'Brak curl.exe, a nie ma winget ani Chocolatey, zeby go doinstalowac.'
-            Write-Info ('Pobierz curl recznie: {0} i dodaj go do PATH.' -f $CurlHomeUrl)
-            Pause-Exit 1
-        }
-        if ($winget) {
-            if (Read-YesNo 'Czy doinstalowac curl przez winget?') {
-                Invoke-NativeLive $winget.Path @('install', '--id', 'cURL.cURL', '-e', '--source', 'winget', '--accept-source-agreements', '--accept-package-agreements')
-                if ($script:LastNativeCode -ne 0) { Write-Warn ('winget zakonczyl sie kodem {0}.' -f $script:LastNativeCode) }
-                Update-ProcessPath
-                $script:CurlExe = Find-CurlExe
-            }
-        }
-        if ((-not $script:CurlExe) -and $choco) {
-            if (Read-YesNo 'Czy doinstalowac curl przez Chocolatey (choco)?') {
-                Invoke-NativeLive $choco.Path @('install', 'curl', '-y')
-                if ($script:LastNativeCode -ne 0) { Write-Warn ('choco zakonczyl sie kodem {0}.' -f $script:LastNativeCode) }
-                Update-ProcessPath
-                $script:CurlExe = Find-CurlExe
-            }
-        }
-        if (-not $script:CurlExe) {
-            Write-Err 'curl.exe nadal niedostepny.'
-            Write-Info ('Pobierz curl recznie: {0} i dodaj go do PATH.' -f $CurlHomeUrl)
-            Pause-Exit 1
-        }
+        Write-Err 'Nie znaleziono curl.exe.'
+        Write-Info 'Windows 10 (1803+) i Windows 11 maja go wbudowanego w C:\Windows\System32.'
+        Write-Info 'Brak oznacza uszkodzony system albo niestandardowa konfiguracje PATH.'
+        Write-Info ('Pobierz recznie: {0} i dodaj do PATH.' -f $CurlHomeUrl)
+        Pause-Exit 1
     }
     $r = Invoke-Native $script:CurlExe @('--version') -TimeoutSec 30
     if ($r.ExitCode -ne 0) {
@@ -765,21 +726,7 @@ function Test-Curl {
     if ($r.Output.Count -gt 0) { Write-Log $r.Output[0] }
 }
 
-# Krok 8: obecnosc winget i choco - tylko informacyjnie, niczego nie wymusza.
-# Zwraca: nic.
-function Test-PackageManagers {
-    Write-Step 'Sprawdzanie menedzerow pakietow (informacyjnie)'
-    foreach ($tool in @('winget.exe', 'choco.exe')) {
-        $cmd = Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($cmd) {
-            Write-Ok ('{0}: dostepny' -f $tool)
-        } else {
-            Write-Info ('{0}: brak (nie jest wymagany)' -f $tool)
-        }
-    }
-}
-
-# Krok 9: wolne miejsce na dysku profilu uzytkownika i dysku katalogu TEMP
+# Krok 8: wolne miejsce na dysku profilu uzytkownika i dysku katalogu TEMP
 # (zwykle oba to C:). Mniej niz $MinFreeGB -> [ERROR], kod 1. Zwraca: nic.
 function Test-DiskSpace {
     Write-Step ('Sprawdzanie miejsca na dysku (minimum {0} GB)' -f $MinFreeGB)
@@ -803,7 +750,7 @@ function Test-DiskSpace {
     }
 }
 
-# Krok 10: pobiera SHA256SUMS.txt i parsuje go do $script:Sums (nazwa -> suma).
+# Krok 9: pobiera SHA256SUMS.txt i parsuje go do $script:Sums (nazwa -> suma).
 # Blad pobierania lub brak sumy jadra -> [ERROR], kod 2. Zwraca: nic.
 function Get-Sha256Sums {
     Write-Step 'Pobieranie sum kontrolnych (SHA256SUMS.txt)'
@@ -931,7 +878,7 @@ function Get-Artifact {
         }
     }
 
-    # Jeden raz liczymy sume ewentualnego pliku .part (dla pliku ~2 GB kosztowne).
+    # Jeden raz liczymy sume ewentualnego pliku .part (dla duzego pliku kosztowne).
     $downloaded = $false
     if (Test-Path -LiteralPath $part) {
         if (Test-FileHash $part $expected -Quiet) {
@@ -1374,7 +1321,7 @@ function Install-Prebuild {
     $free = Get-FreeGB $InstallDir
     if (($free -ge 0) -and ($free -lt $RecFreeGB)) {
         Write-Warn ('Na dysku jest {0} GB wolnego miejsca; dla pelnego srodowiska zalecane {1} GB' -f $free, $RecFreeGB)
-        Write-Warn '(archiwum ~2 GB plus rozpakowany dysk dystrybucji). Import moze sie nie udac.'
+        Write-Warn '(archiwum ~700 MB plus rozpakowany dysk dystrybucji). Import moze sie nie udac.'
         if (-not (Read-YesNo 'Czy kontynuowac mimo to?')) {
             Write-Info 'Przerwano na zyczenie uzytkownika.'
             Pause-Exit 4
@@ -1384,7 +1331,7 @@ function Install-Prebuild {
     # Pobranie i weryfikacja obrazu PRZED jakakolwiek destrukcja. Get-Artifact
     # przy braku sumy konczy kodem 2, a przy bledzie pobierania/zlej sumie
     # kodem 2 - w obu przypadkach istniejaca dystrybucja jest nienaruszona.
-    Write-Step ('Pobieranie i weryfikacja obrazu ({0}, ok. 2 GB)' -f $PrebuildName)
+    Write-Step ('Pobieranie i weryfikacja obrazu ({0}, ok. 700 MB)' -f $PrebuildName)
     Get-Artifact -Name $PrebuildName -Url $PrebuildUrl -Destination $TarPath
 
     # Obraz jest juz na dysku i zweryfikowany - teraz dopiero operacje niszczace.
@@ -1434,7 +1381,7 @@ function Install-Prebuild {
     if (Test-Path -LiteralPath $TarPath) {
         Write-Host ''
         Write-Info ('Pobrany obraz nie jest juz potrzebny: {0}' -f $TarPath)
-        if (Read-YesNo 'Czy usunac go, zeby zwolnic ok. 2 GB?') {
+        if (Read-YesNo 'Czy usunac go, zeby zwolnic ok. 700 MB?') {
             try {
                 Remove-Item -LiteralPath $TarPath -Force
                 Write-Ok 'Usunieto pobrany obraz'
@@ -1566,7 +1513,7 @@ function Invoke-Main {
         Pause-Exit 1
     }
 
-    Write-Phase 'Faza 0: sprawdzanie wymagan' 10
+    Write-Phase 'Faza 0: sprawdzanie wymagan' 9
     Test-Admin
     Test-WindowsVersion
     Test-WslPresent
@@ -1574,7 +1521,6 @@ function Invoke-Main {
     Test-WslVersion
     Test-Virtualization
     Test-Curl
-    Test-PackageManagers
     Test-DiskSpace
     Get-Sha256Sums
 
