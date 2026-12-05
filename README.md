@@ -1,6 +1,6 @@
 # SOI Toolkit - Minix w WSL2
 
-Gotowe środowisko do laboratoriów z Systemów Operacyjnych (SOI.B): Minix uruchamiany
+Gotowe środowisko do laboratoriów z Systemów Operacyjnych: Minix uruchamiany
 pod Windows 10/11 przez WSL2. Instalator jednym poleceniem ustawia jądro WSL2
 z obsługą systemu plików Minix i importuje Ubuntu 26.04 z zainstalowanym Minix Toolkit
 (projekt peku33), emulatorem QEMU, obrazem Minixa 2.0.3 i kontem `student`.
@@ -8,7 +8,6 @@ z obsługą systemu plików Minix i importuje Ubuntu 26.04 z zainstalowanym Mini
 Nie musisz znać WSL - wystarczy przejść kroki poniżej.
 
 **Krótki słowniczek**
-
 - WSL2 - wbudowany w Windows mechanizm uruchamiania Linuksa w lekkiej maszynie wirtualnej.
 - dystrybucja - jeden zainstalowany Linux w WSL (np. Ubuntu). Możesz mieć ich kilka.
 - jądro (kernel) - "silnik" Linuksa. Standardowe jądro WSL2 nie obsługuje systemu
@@ -19,7 +18,6 @@ Nie musisz znać WSL - wystarczy przejść kroki poniżej.
 ---
 
 ## Wymagania
-
 - Windows 10 w wersji 2004 (build 19041) lub nowszy albo Windows 11, 64-bit (x64).
 - Włączona wirtualizacja w BIOS/UEFI (Intel VT-x albo AMD-V / SVM).
 - WSL2 - jeśli go nie masz, instalator zaproponuje instalację (wymaga restartu).
@@ -96,7 +94,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Mode kernel-only
 Dla osób, które wolą zrobić wszystko samodzielnie. Polecenia wpisuj w PowerShell.
 
 1. Pobierz dwa pliki ze strony
-   [Releases v1.0.0](https://github.com/AdamCofala/SOI-toolkit/releases/tag/v1.0.0):
+   [Releases v1.0.0](https://github.com/AdamCofala/SOI-toolkit/releases/tag/v1.0.1):
    `bzImage-minix` (jądro) i `ubuntu-minix.tar.gz` (obraz Ubuntu, ok. 2 GB).
    Poniżej zakładamy, że trafiły do katalogu `Pobrane` (`Downloads`).
 
@@ -153,7 +151,7 @@ wsl -d SOI-toolkit
 
 `wsl -d <nazwa>` uruchamia wskazaną dystrybucję i otwiera w niej terminal.
 
-- login: `student` (logowanie jest automatyczne)
+- login: `student`, hasło: `soi`(logowanie jest automatyczne)
 - `sudo` działa bez pytania o hasło (konto ma wpis `NOPASSWD` w `/etc/sudoers.d/`),
   więc hasło użytkownika nie jest potrzebne do pracy z toolkitem
 
