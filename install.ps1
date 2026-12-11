@@ -45,6 +45,7 @@
     kod 1 z linkiem do recznej instalacji.
 #>
 
+#Parametry
 [CmdletBinding()]
 param(
     [ValidateSet('full', 'kernel-only')]
@@ -58,9 +59,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# ----------------------------------------------------------------------------
-# Stale (te same nazwy i wartosci sa uzywane w uninstall.ps1)
-# ----------------------------------------------------------------------------
+# Stale
 $Version      = '1.0.1'
 $KernelName   = 'bzImage-minix'
 $PrebuildName = 'ubuntu-minix.tar.gz'
@@ -81,59 +80,70 @@ if (-not $UserHome) {
     exit 1
 }
 
+# Katalogi i pliki docelowe
 $WslDir     = Join-Path $UserHome 'WSL'
 $KernelDest = Join-Path $WslDir $KernelName
 $InstallDir = Join-Path $WslDir $DistroName
 $WslConfig  = Join-Path $UserHome '.wslconfig'
 $TarPath    = Join-Path $TempDir $PrebuildName
 
+
+# Minimalne wymagania systemowe
 $MinBuild   = 19041   # Windows 10 2004
 $MinFreeGB  = 4       # twarde minimum (krok 8 fazy 0)
 $RecFreeGB  = 6       # zalecane dla trybu 'full': archiwum ~700 MB + rozpakowany dysk
 $LineWidth  = 72
 
 # Stan wspoldzielony miedzy funkcjami
-$script:StepNo         = 0
-$script:StepTotal      = 0
-$script:WslExe         = $null
+$script:StepNo         = 0        # numer aktualnego kroku w fazie
+$script:StepTotal      = 0        # liczba krokow w fazie
+$script:WslExe         = $null    # pelna sciezka do wsl.exe (albo $null, gdy brak)
 $script:WslStore       = $false   # $true = WSL w wersji ze Store/MSI ('wsl --version' dziala)
-$script:CurlExe        = $null
+$script:CurlExe        = $null    # pelna sciezka do curl.exe (albo $null, gdy brak)
 $script:Sums           = @{}      # nazwa pliku -> oczekiwana suma SHA256
-$script:SelectedMode   = ''
+$script:SelectedMode   = ''       # 'full' albo 'kernel-only' (ustawiane w fazie 1)
 $script:KernelSkipped  = $false   # $true = uzytkownik zostawil swoje jadro w .wslconfig
 $script:LastNativeCode = -1       # kod wyjscia ostatniego Invoke-NativeLive
 
-# ----------------------------------------------------------------------------
-# Scenariusze przesledzone recznie w kodzie
-# ----------------------------------------------------------------------------
+# Scenariusze przesledzone recznie
+
 #  A  Jesli nie ma wsl.exe, to [WARN] + pytanie o wlaczenie skladnikow przez dism
 #     (odmowa -> kod 1; zgoda -> dism, komunikat o restarcie, kod 1). Jesli wsl.exe
 #     jest, ale WSL nie dziala, to [WARN] + pytanie o 'wsl --install'
 #     (odmowa -> kod 1; zgoda -> instalacja, komunikat o restarcie, kod 1).
+
 #  B  Jesli domyslna wersja WSL to 1, to pytanie o 'wsl --set-default-version 2'
 #     (odmowa lub blad polecenia -> kod 1; sukces -> [OK] i dalej).
+
 #  C  Jesli VirtualMachinePlatform jest wylaczony, to pytanie o dism
 #     (zgoda -> dism, komunikat o restarcie, kod 1; odmowa -> kod 1).
+
 #  D  Jesli brak curl.exe (na Windows 10 1803+ i Windows 11 niemozliwe - curl
 #     jest w C:\Windows\System32), to [ERROR] + link do curl.se, kod 1.
+
 #  F  Jesli .wslconfig nie istnieje, to powstaje z [wsl2] + kernel=, bez kopii.
+
 #  G  Jesli .wslconfig nie ma sekcji [wsl2], to kopia i sekcja dopisana na koncu.
+
 #  H  Jesli jest [wsl2] bez kernel=, to kopia i kernel= dopisany pod naglowkiem
 #     (druga sekcja [wsl2] nie powstaje).
+
 #  I  Jesli kernel= wskazuje juz nasze jadro, to nic sie nie zmienia, bez kopii.
+
 #  J  Jesli kernel= wskazuje inne jadro, to kopia i menu: [1] zakomentuj stare
 #     i wpisz nasze; [2] zostaw stare, $script:KernelSkipped = $true;
 #     [3] przerwij, kod 4 (domyslnie).
+
 #  K  Jesli dystrybucja juz istnieje, to menu: [2] przerwij, kod 4 (domyslnie);
 #     [1] + potwierdzenie -> NAJPIERW pobranie i weryfikacja obrazu, dopiero
 #     potem wsl --terminate, wsl --unregister, import (zgoda zapamietana, by
 #     blad pobierania nie zostawil uzytkownika bez dystrybucji).
+
 #  L  Jesli SHA256 pobranego pliku sie nie zgadza, to plik jest usuwany, kod 2.
+
 #  M  Jesli 'wsl --import' zwraca kod inny niz 0, to [ERROR], kod 3.
 
-# ----------------------------------------------------------------------------
 # Komunikaty
-# ----------------------------------------------------------------------------
 
 # Wypisuje linie z kolorowym prefiksem.
 # Parametry: Tag - prefiks, np. '[OK]'; Color - kolor prefiksu; Text - tresc.
@@ -211,7 +221,6 @@ function Read-YesNo {
 
 # Zadaje pytanie z lista dozwolonych odpowiedzi; pyta do skutku.
 # Parametry: Question - tresc; Valid - dozwolone odpowiedzi; Default - odpowiedz
-# dla samego Enter (i gdy konsola nie jest interaktywna). Zwraca: wybrana odpowiedz.
 function Read-Choice {
     param([string]$Question, [string[]]$Valid, [string]$Default)
     while ($true) {
@@ -226,9 +235,7 @@ function Read-Choice {
     }
 }
 
-# ----------------------------------------------------------------------------
 # Uruchamianie programow zewnetrznych
-# ----------------------------------------------------------------------------
 
 # Uruchamia program, przechwytuje jego wyjscie i pilnuje limitu czasu.
 # Usuwa znaki NUL (wsl.exe pisze w UTF-16) i puste linie.
@@ -350,9 +357,7 @@ function Get-FreeGB {
     }
 }
 
-# ----------------------------------------------------------------------------
 # Faza 0 - sprawdzenie wymagan
-# ----------------------------------------------------------------------------
 
 # Krok 1: uprawnienia administratora (potrzebne do Get-WindowsOptionalFeature i dism).
 # Brak uprawnien -> [ERROR], kod 1. Zwraca: nic.
@@ -790,9 +795,7 @@ function Get-Sha256Sums {
     }
 }
 
-# ----------------------------------------------------------------------------
 # Faza 1 - menu glowne
-# ----------------------------------------------------------------------------
 
 # Ustawia $script:SelectedMode: z parametru -Mode albo z menu (domyslnie [1]).
 # Wybor [3] -> kod 4. Zwraca: nic.
@@ -823,9 +826,7 @@ function Select-Mode {
     }
 }
 
-# ----------------------------------------------------------------------------
 # Pobieranie i weryfikacja plikow
-# ----------------------------------------------------------------------------
 
 # Porownuje sume SHA256 pliku z oczekiwana.
 # Parametry: Path - plik; Expected - oczekiwana suma (hex); Quiet - nie wypisuj sum.
@@ -1187,9 +1188,7 @@ function Set-WslConfigKernel {
     Write-Log $ourLine
 }
 
-# ----------------------------------------------------------------------------
 # Faza 2 - instalacja jadra
-# ----------------------------------------------------------------------------
 
 # Tworzy katalog %USERPROFILE%\WSL, pobiera i weryfikuje jadro, aktualizuje
 # .wslconfig. Zwraca: nic.
@@ -1213,9 +1212,7 @@ function Install-Kernel {
     Set-WslConfigKernel
 }
 
-# ----------------------------------------------------------------------------
 # Faza 3 - import gotowej dystrybucji (tylko tryb 'full')
-# ----------------------------------------------------------------------------
 
 # Ustawia domyslnego uzytkownika dystrybucji na 'student' przez DefaultUid
 # w rejestrze. Kazdy problem konczy sie tylko [WARN] z komenda zastepcza
@@ -1394,9 +1391,7 @@ function Install-Prebuild {
     }
 }
 
-# ----------------------------------------------------------------------------
 # Faza 4 - finalizacja
-# ----------------------------------------------------------------------------
 
 # Restartuje WSL (pyta, jesli dzialaja inne dystrybucje), w trybie 'full'
 # sprawdza obsluge Minix w nowej dystrybucji, wypisuje ekran koncowy i konczy
@@ -1496,9 +1491,7 @@ function Complete-Installation {
     Pause-Exit 0
 }
 
-# ----------------------------------------------------------------------------
 # Program glowny
-# ----------------------------------------------------------------------------
 
 # Wykonuje wszystkie fazy po kolei. Zwraca: nic (konczy przez Pause-Exit).
 function Invoke-Main {
