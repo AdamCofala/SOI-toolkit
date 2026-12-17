@@ -49,7 +49,7 @@ Instalator sam sprawdza każdy z tych punktów i mówi, czego brakuje.
 ### Ścieżka szybka (zalecana)
 
 1. Otwórz PowerShell **jako Administrator**: kliknij prawym przyciskiem na menu Start
-   i wybierz "Terminal (Administrator)" albo "Windows PowerShell (Administrator)".
+   i wybierz "Windows PowerShell (Administrator)".
 
 2. Pobierz repozytorium i wejdź do katalogu:
 
@@ -71,7 +71,7 @@ Instalator sam sprawdza każdy z tych punktów i mówi, czego brakuje.
    powershell -ExecutionPolicy Bypass -File .\install.ps1
    ```
 
-   `-ExecutionPolicy Bypass` pozwala jednorazowo uruchomić skrypt - Windows domyślnie
+   `-ExecutionPolicy Bypass` pozwala jednorazowo uruchomić skrypt - Windows czasami
    blokuje skrypty PowerShell. Nie zmienia to ustawień systemu na stałe.
 
 4. Instalator sprawdzi komputer, a potem pokaże menu:
@@ -82,7 +82,7 @@ Instalator sam sprawdza każdy z tych punktów i mówi, czego brakuje.
      [3] Wyjscie
    ```
 
-   Wybierz `1` (albo po prostu naciśnij Enter). Pobieranie ok. 2 GB potrwa od kilku
+   Wybierz `1` (albo po prostu naciśnij Enter). Pobieranie ok. 1 GB potrwa od kilku
    do kilkudziesięciu minut. Przerwane pobieranie zostanie wznowione przy następnym
    uruchomieniu.
 
@@ -201,12 +201,9 @@ w Eksploratorze Windows pod adresem `\\wsl$\SOI-toolkit`.
 ---
 
 **UWAGA: jądro jest globalne**
-```
-========================================================================
+
  Wpis kernel= w pliku .wslconfig dotyczy WSZYSTKICH dystrybucji WSL2
  na Twoim koncie Windows - nie tylko SOI-toolkit.
-========================================================================
-```
 
 Po instalacji z jądra `bzImage-minix` korzystają także:
 
